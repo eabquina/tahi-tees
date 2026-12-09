@@ -1,0 +1,11 @@
+T0: 2026-12-09T00:30:36Z
+- 00:30:46Z Step 0 (read prompt/skill/notes): done
+- 00:30:46Z Step 1 Preflight: start
+  - whoami: eabquina, team eabquina. gh: signed in as eabquina. Repo eabquina/tahi-tees: free. Project tahi-tees: free (6 projects, none named tahi-tees). create_database available; 3 of 5 databases used.
+- 00:30:58Z Step 1 Preflight: end, pass
+- 00:30:58Z Step 2 Build app: start
+  - Local check against a throwaway Postgres: migration + seed took 52 ms (90 SKUs, 25 POs, 120 SOs, 487 stock movements, database 9.5 MB). Smoke script: 11/11 PASS. PO receive and SO deliver tested by hand.
+- 00:38:30 Step 2 Build app: end, pass
+- 00:38:30 Step 3 Local gates: start
+  - typecheck: pass. lint: pass. tests: 11/11 pass. `env -u DATABASE_URL pnpm build`: pass. Secret search of the staged diff: no matches.
+- 00:38:42 Step 3 Local gates: end, pass
