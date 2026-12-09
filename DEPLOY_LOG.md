@@ -48,3 +48,12 @@ Not done or not verified:
 - The smoke run wrote to the live database: SO-0121 (confirmed, TT-PLAIN-BLK-M 44 → 42) and SO-0122 (draft, refused). Nothing was removed.
 - The first build spent about 5 minutes on a slow npm registry; nothing was changed for it.
 - This log commit is newer than the deployed commit; it only changes DEPLOY_LOG.md and was not redeployed.
+
+## UI upgrade (2026-12-09)
+
+- 00:58:35Z: commit c5b08f1 pushed; `redeploy` from dpl_bm83gkzs started dpl_1okaoedj on c5b08f1, which matches the repo head.
+- 01:06:48Z: dpl_1okaoedj READY, aliased to tahi-tees.bosslabs.sh.
+- Health: 200, db ok, seeded, migration 0001_init.
+- Smoke: 11/11 passed, exit 0. It created SO-0123 (confirmed) and SO-0124 (a draft, refused) on live data.
+- Visual check: the live dashboard shows the new sidebar, the sales chart and the stat tiles.
+- Changes: a navy sidebar with active state; Archivo Variable type; a 30-day daily sales chart and best sellers on the dashboard; stock bars against the reorder level; T-shirt colour swatches; SKU tags; an order progress stepper; and shared button and field styles. Also fixed: Tailwind's `grid` utility had stopped `table.grid` from filling the width.
