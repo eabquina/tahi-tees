@@ -22,12 +22,27 @@ export async function dashboard() {
     select so.id, so.number, c.name as customer, so.status, so.created_at, sum(l.qty * l.unit_price)::float8 as total
     from sales_orders so join customers c on c.id = so.customer_id join so_lines l on l.so_id = so.id
     group by so.id, c.name order by so.created_at desc limit 8`);
-  return { totals, low, recent };
+  // Confirmed sales per Manila day for the last 30 days, days without sales included.
+  const daily = await q<{ day: string; total: number; orders: number }>(sql`
+    with days as (select generate_series(${today} - 29, ${today}, interval '1 day')::date as day)
+    select to_char(d.day, 'YYYY-MM-DD') as day,
+      coalesce(sum(l.qty * l.unit_price), 0)::float8 as total,
+      count(distinct so.id)::int as orders
+    from days d
+    left join sales_orders so on ${manilaDay(sql`so.confirmed_at`)} = d.day and ${sold}
+    left join so_lines l on l.so_id = so.id
+    group by d.day order by d.day`);
+  const top = await q<{ product_id: number; design: string; colour: string; colour_code: string; units: number; total: number }>(sql`
+    select p.id as product_id, p.design, p.colour, p.colour_code, sum(l.qty)::int as units, sum(l.qty * l.unit_price)::float8 as total
+    from sales_orders so join so_lines l on l.so_id = so.id join skus s on s.id = l.sku_id join products p on p.id = s.product_id
+    where ${sold} and so.confirmed_at >= now() - interval '30 days'
+    group by p.id order by total desc limit 5`);
+  return { totals, low, recent, daily, top };
 }
 
 export function lowStock() {
-  return q<{ id: number; sku: string; design: string; colour: string; size: string; on_hand: number; reorder_level: number }>(sql`
-    select s.id, s.sku, p.design, p.colour, s.size, s.on_hand, s.reorder_level
+  return q<{ id: number; sku: string; design: string; colour: string; size: string; on_hand: number; reorder_level: number; colour_code: string }>(sql`
+    select s.id, s.sku, p.design, p.colour, p.colour_code, s.size, s.on_hand, s.reorder_level
     from skus s join products p on p.id = s.product_id
     where s.on_hand <= s.reorder_level order by (s.on_hand - s.reorder_level), s.sku`);
 }
@@ -52,8 +67,8 @@ export async function product(id: number) {
 
 export function stockList(lowOnly: boolean, search: string) {
   const like = `%${search}%`;
-  return q<{ id: number; sku: string; design: string; colour: string; size: string; on_hand: number; reorder_level: number }>(sql`
-    select s.id, s.sku, p.design, p.colour, s.size, s.on_hand, s.reorder_level
+  return q<{ id: number; sku: string; design: string; colour: string; size: string; on_hand: number; reorder_level: number; colour_code: string }>(sql`
+    select s.id, s.sku, p.design, p.colour, p.colour_code, s.size, s.on_hand, s.reorder_level
     from skus s join products p on p.id = s.product_id
     where ${lowOnly ? sql`s.on_hand <= s.reorder_level` : sql`true`}
       and ${search ? sql`(s.sku ilike ${like} or p.design ilike ${like})` : sql`true`}
@@ -61,8 +76,8 @@ export function stockList(lowOnly: boolean, search: string) {
 }
 
 export async function skuHistory(sku: string) {
-  const [s] = await q<{ id: number; sku: string; design: string; colour: string; size: string; on_hand: number; reorder_level: number; product_id: number; cost: number; price: number }>(sql`
-    select s.*, p.design, p.colour from skus s join products p on p.id = s.product_id where s.sku = ${sku}`);
+  const [s] = await q<{ id: number; sku: string; design: string; colour: string; size: string; on_hand: number; reorder_level: number; product_id: number; cost: number; price: number; colour_code: string }>(sql`
+    select s.*, p.design, p.colour, p.colour_code from skus s join products p on p.id = s.product_id where s.sku = ${sku}`);
   if (!s) return null;
   const moves = await q<{ id: number; at: string; change: number; reason: string; order_number: string; order_id: number | null; kind: string }>(sql`
     select m.id, m.at, m.change, m.reason, m.order_number,
@@ -121,6 +136,6 @@ export async function party(kind: "customers" | "suppliers", id: number) {
 
 export function skuOptions() {
   return q<{ sku: string; label: string; cost: number; price: number; on_hand: number }>(sql`
-    select s.sku, p.design || ' · ' || p.colour || ' · ' || s.size as label, s.cost, s.price, s.on_hand
+    select s.sku, p.design || ', ' || lower(p.colour) || ', size ' || s.size as label, s.cost, s.price, s.on_hand
     from skus s join products p on p.id = s.product_id order by p.design, p.colour, s.size_rank`);
 }

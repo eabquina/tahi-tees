@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { order, orderList } from "@/lib/queries";
 import { money, when, day } from "@/lib/format";
-import { Panel, Status, Empty, PageHeader } from "./ui";
+import { Panel, Status, Empty, PageHeader, Sku } from "./ui";
 import { ActionButton } from "./ActionButton";
 
 const paths = { po: "purchase-orders", so: "sales-orders" } as const;
@@ -27,12 +27,12 @@ export async function OrderTable({ kind, partyId, status }: { kind: "po" | "so";
       <tbody>
         {rows.map((r) => (
           <tr key={r.id}>
-            <td><Link className="link font-mono text-xs" href={`/${paths[kind]}/${r.id}`}>{r.number}</Link></td>
-            <td>{day(r.created_at)}</td>
+            <td><Link className="link font-semibold" href={`/${paths[kind]}/${r.id}`}>{r.number}</Link></td>
+            <td className="whitespace-nowrap text-muted">{day(r.created_at)}</td>
             {!partyId && <td><Link className="link" href={`/${partyPath}/${r.party_id}`}>{r.party}</Link></td>}
             <td><Status status={r.status} /></td>
             <td className="num">{r.units}</td>
-            <td className="num">{money(r.total)}</td>
+            <td className="num font-medium">{money(r.total)}</td>
           </tr>
         ))}
       </tbody>
@@ -42,14 +42,15 @@ export async function OrderTable({ kind, partyId, status }: { kind: "po" | "so";
 
 export function StatusFilter({ kind, current }: { kind: "po" | "so"; current?: string }) {
   const statuses = kind === "po" ? ["draft", "ordered", "received"] : ["draft", "confirmed", "delivered"];
-  const cls = (on: boolean) => `rounded-md border px-3 py-1 text-sm ${on ? "border-ink bg-ink text-white" : "border-line bg-panel"}`;
+  const cls = (on: boolean) =>
+    `rounded-md px-3 py-1.5 text-sm font-medium capitalize transition-colors ${on ? "bg-ink text-white" : "text-muted hover:bg-soft hover:text-ink"}`;
   return (
-    <div className="mb-3 flex flex-wrap gap-2">
-      <Link href={`/${paths[kind]}`} className={cls(!current)}>All</Link>
+    <nav aria-label="Filter by status" className="mb-4 inline-flex flex-wrap gap-1 rounded-lg border border-line bg-panel p-1">
+      <Link href={`/${paths[kind]}`} aria-current={!current ? "page" : undefined} className={cls(!current)}>All</Link>
       {statuses.map((s) => (
-        <Link key={s} href={`/${paths[kind]}?status=${s}`} className={`${cls(current === s)} capitalize`}>{s}</Link>
+        <Link key={s} href={`/${paths[kind]}?status=${s}`} aria-current={current === s ? "page" : undefined} className={cls(current === s)}>{s}</Link>
       ))}
-    </div>
+    </nav>
   );
 }
 
@@ -76,14 +77,32 @@ export async function OrderDetail({ kind, id }: { kind: "po" | "so"; id: number 
           </div>
         </Panel>
         <Panel title="Progress" className="md:col-span-2">
-          <dl className="grid grid-cols-3 gap-2 px-4 py-3 text-sm">
-            {steps.map(([label, at]) => (
-              <div key={label as string}>
-                <dt className="text-xs text-muted">{label as string}</dt>
-                <dd>{when(at as string | null)}</dd>
-              </div>
-            ))}
-          </dl>
+          <ol className="grid grid-cols-3 px-4 py-4 text-sm">
+            {steps.map(([label, at], i) => {
+              const done = Boolean(at);
+              const next = !done && (i === 0 || Boolean(steps[i - 1][1]));
+              return (
+                <li key={label as string} className="relative flex flex-col items-start gap-2">
+                  {i < steps.length - 1 && (
+                    <span className={`absolute left-7 right-1 top-3 h-0.5 rounded ${steps[i + 1][1] ? "bg-green" : "bg-line"}`} aria-hidden />
+                  )}
+                  <span
+                    className={`relative grid h-6 w-6 place-items-center rounded-full text-xs font-bold ${
+                      done ? "bg-green text-white" : next ? "border-2 border-yellow bg-panel text-ink" : "border-2 border-line bg-panel text-muted"
+                    }`}
+                  >
+                    {done ? (
+                      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden><path d="M2.5 6.2 5 8.5l4.5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                    ) : i + 1}
+                  </span>
+                  <span>
+                    <span className={`block font-semibold ${done ? "text-ink" : "text-muted"}`}>{label as string}</span>
+                    <span className="block text-xs text-muted">{done ? when(at as string) : next ? "Next step" : "Not yet"}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
         </Panel>
       </div>
       <Panel title="Lines">
@@ -100,18 +119,18 @@ export async function OrderDetail({ kind, id }: { kind: "po" | "so"; id: number 
           <tbody>
             {o.lines.map((l) => (
               <tr key={l.id}>
-                <td><Link className="link font-mono text-xs" href={`/stock/${l.sku}`}>{l.sku}</Link></td>
+                <td><Sku sku={l.sku} /></td>
                 <td className="num">{l.qty}</td>
                 <td className="num">{money(l.unit)}</td>
                 <td className="num">{money(l.qty * l.unit)}</td>
                 <td className="num">{l.on_hand}</td>
               </tr>
             ))}
-            <tr>
-              <td className="font-semibold">Total</td>
-              <td className="num font-semibold">{o.lines.reduce((s, l) => s + l.qty, 0)}</td>
+            <tr className="total">
+              <td>Total</td>
+              <td className="num">{o.lines.reduce((s, l) => s + l.qty, 0)}</td>
               <td />
-              <td className="num font-semibold">{money(total)}</td>
+              <td className="num">{money(total)}</td>
               <td />
             </tr>
           </tbody>

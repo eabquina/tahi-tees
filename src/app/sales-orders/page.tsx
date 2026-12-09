@@ -12,7 +12,7 @@ export default async function List({ searchParams }: PageProps<"/sales-orders">)
   return (
     <div>
       <PageHeader title="Sales orders">
-        <Link href="/sales-orders/new" className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white">New sales order</Link>
+        <Link href="/sales-orders/new" className="btn btn-primary">New sales order</Link>
       </PageHeader>
       <StatusFilter kind="so" current={status} />
       <Panel>

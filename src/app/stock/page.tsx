@@ -1,8 +1,7 @@
-import Link from "next/link";
 import { connection } from "next/server";
 import { hasDb } from "@/lib/db";
 import { stockList } from "@/lib/queries";
-import { NoDb, Panel, PageHeader, Empty } from "@/components/ui";
+import { NoDb, Panel, PageHeader, Empty, Sku, StockBar, Swatch } from "@/components/ui";
 
 export default async function Stock({ searchParams }: PageProps<"/stock">) {
   await connection();
@@ -13,27 +12,28 @@ export default async function Stock({ searchParams }: PageProps<"/stock">) {
   const rows = await stockList(low, q);
   return (
     <div>
-      <PageHeader title="Stock">
-        <form className="flex flex-wrap items-center gap-2 text-sm">
-          <input name="q" defaultValue={q} placeholder="Search SKU or design" className="w-56 rounded-md border border-line bg-white px-3 py-1.5" />
-          <label className="flex items-center gap-1"><input type="checkbox" name="low" value="1" defaultChecked={low} /> Low stock only</label>
-          <button className="rounded-md border border-line bg-panel px-3 py-1.5">Apply</button>
+      <PageHeader
+        title="Stock"
+        sub={<>{rows.length} SKUs{low ? " at or below their reorder level" : ""}. Stock changes only when a purchase order is received or a sales order is confirmed.</>}
+      >
+        <form className="flex flex-wrap items-center gap-2 text-sm" role="search">
+          <input name="q" defaultValue={q} placeholder="Search SKU or design" aria-label="Search stock" className="field w-56" />
+          <label className="flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2"><input type="checkbox" name="low" value="1" defaultChecked={low} className="accent-[var(--ink)]" /> Low stock only</label>
+          <button className="btn">Apply</button>
         </form>
       </PageHeader>
-      <p className="mb-3 text-sm text-muted">{rows.length} SKUs{low ? " at or below their reorder level" : ""}. Stock changes only when a purchase order is received or a sales order is confirmed.</p>
       <Panel>
-        {rows.length === 0 ? <Empty>No SKUs.</Empty> : (
+        {rows.length === 0 ? <Empty>No SKUs match. Clear the search to see all stock.</Empty> : (
           <table className="grid">
-            <thead><tr><th>SKU</th><th>Design</th><th>Colour</th><th>Size</th><th className="num">On hand</th><th className="num">Reorder at</th></tr></thead>
+            <thead><tr><th>SKU</th><th>Product</th><th>Size</th><th className="num">On hand</th><th className="num">Reorder at</th></tr></thead>
             <tbody>
               {rows.map((s) => (
                 <tr key={s.id}>
-                  <td><Link className="link font-mono text-xs" href={`/stock/${s.sku}`}>{s.sku}</Link></td>
-                  <td>{s.design}</td>
-                  <td>{s.colour}</td>
+                  <td><Sku sku={s.sku} /></td>
+                  <td><span className="flex items-center gap-2"><Swatch code={s.colour_code} size={18} />{s.design}, {s.colour.toLowerCase()}</span></td>
                   <td>{s.size}</td>
-                  <td className={`num ${s.on_hand <= s.reorder_level ? "font-semibold text-accent" : ""}`}>{s.on_hand}</td>
-                  <td className="num">{s.reorder_level}</td>
+                  <td><StockBar onHand={s.on_hand} reorder={s.reorder_level} /></td>
+                  <td className="num text-muted">{s.reorder_level}</td>
                 </tr>
               ))}
             </tbody>

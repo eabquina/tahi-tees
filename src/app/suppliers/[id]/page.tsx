@@ -12,8 +12,15 @@ export default async function Detail({ params }: PageProps<"/suppliers/[id]">) {
   if (!p) notFound();
   return (
     <div className="space-y-4">
-      <PageHeader title={p.name} />
-      <p className="text-sm text-muted">Supplier · {p.contact} · {p.phone} · {p.city}</p>
+      <PageHeader title={p.name} sub="Supplier" />
+      <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-line bg-line text-sm sm:grid-cols-3">
+        {[["Contact", p.contact], ["Phone", p.phone], ["City", p.city]].map(([label, value]) => (
+          <div key={label} className="bg-panel px-4 py-3">
+            <dt className="text-muted">{label}</dt>
+            <dd className="mt-0.5 font-medium text-ink">{value}</dd>
+          </div>
+        ))}
+      </dl>
       <Panel title="Orders">
         <OrderTable kind="po" partyId={p.id} />
       </Panel>

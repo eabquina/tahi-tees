@@ -37,10 +37,10 @@ export function OrderForm({ kind, parties, skus }: { kind: "po" | "so"; parties:
   }
 
   return (
-    <div className="space-y-4 rounded-lg border border-line bg-panel p-4">
+    <div className="space-y-5 rounded-xl border border-line bg-panel p-5">
       <label className="block text-sm">
         <span className="mb-1 block font-medium">{isPo ? "Supplier" : "Customer"}</span>
-        <select value={partyId} onChange={(e) => setPartyId(e.target.value)} className="w-full max-w-sm rounded-md border border-line bg-white px-3 py-2">
+        <select value={partyId} onChange={(e) => setPartyId(e.target.value)} className="field w-full max-w-sm">
           <option value="">Choose…</option>
           {parties.map((p) => (
             <option key={p.id} value={p.id}>{p.name}</option>
@@ -74,7 +74,7 @@ export function OrderForm({ kind, parties, skus }: { kind: "po" | "so"; parties:
                     value={l.sku}
                     placeholder="TT-KALYE-BLK-M"
                     onChange={(e) => setLines(lines.map((x, k) => (k === i ? { ...x, sku: e.target.value.toUpperCase() } : x)))}
-                    className="w-56 rounded-md border border-line px-2 py-1 font-mono text-xs"
+                    className="field w-56 py-1.5 text-xs font-semibold tracking-wide"
                   />
                   {s && <div className="mt-1 text-xs text-muted">{s.label}</div>}
                 </td>
@@ -85,7 +85,7 @@ export function OrderForm({ kind, parties, skus }: { kind: "po" | "so"; parties:
                     min={1}
                     value={l.qty}
                     onChange={(e) => setLines(lines.map((x, k) => (k === i ? { ...x, qty: Math.max(1, Math.floor(Number(e.target.value) || 1)) } : x)))}
-                    className="w-20 rounded-md border border-line px-2 py-1 text-right"
+                    className="field w-20 py-1.5 text-right"
                   />
                 </td>
                 <td className="num">{s ? money(unitOf(l.sku)) : "—"}</td>
@@ -103,15 +103,15 @@ export function OrderForm({ kind, parties, skus }: { kind: "po" | "so"; parties:
         </tbody>
       </table>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <button type="button" onClick={() => setLines([...lines, { sku: "", qty: 1 }])} className="rounded-md border border-line px-3 py-1.5 text-sm">
+        <button type="button" onClick={() => setLines([...lines, { sku: "", qty: 1 }])} className="btn">
           Add line
         </button>
         <p className="text-sm">
           Total <span className="num ml-2 font-semibold">{money(total)}</span>
         </p>
       </div>
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      <button type="button" disabled={pending} onClick={submit} className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
+      {error && <p role="alert" className="text-sm text-red">{error}</p>}
+      <button type="button" disabled={pending} onClick={submit} className="btn btn-primary">
         {pending ? "Saving…" : `Save draft ${isPo ? "purchase" : "sales"} order`}
       </button>
     </div>

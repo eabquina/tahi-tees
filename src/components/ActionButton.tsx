@@ -20,11 +20,11 @@ export function ActionButton({ url, label }: { url: string; label: string }) {
             else router.refresh();
           })
         }
-        className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+        className="btn btn-primary"
       >
         {pending ? "Working…" : label}
       </button>
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="text-sm text-red">{error}</p>}
     </div>
   );
 }
